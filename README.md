@@ -1,2 +1,2 @@
 # SafeZone
-Está es mis primeras actualizaciones de SafeZone ( Zona Segura) 
+Estas son mis primeras actualizaciones de SafeZone ( Zona Segura) 
