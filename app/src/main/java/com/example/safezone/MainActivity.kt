@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
 fun SafeZoneApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("safezone", Context.MODE_PRIVATE) }
+    val db = remember { ReportesDB(context) }
 
     var usuario by remember { mutableStateOf(prefs.getString("nombre", "") ?: "") }
     var telefono by remember { mutableStateOf(prefs.getString("telefono", "") ?: "") }
@@ -63,23 +64,9 @@ fun SafeZoneApp() {
         mutableStateOf(if (usuario.isNotBlank()) "home" else "registro")
     }
 
+    // Los reportes ahora se cargan desde la base de datos
     val reportes = remember {
-        mutableStateListOf(
-            Reporte(
-                id = 1,
-                titulo = "Alumbrado público dañado",
-                categoria = "Alumbrado",
-                descripcion = "Una luminaria no funciona.",
-                ubicacion = "Calle principal"
-            ),
-            Reporte(
-                id = 2,
-                titulo = "Acumulación de basura",
-                categoria = "Limpieza",
-                descripcion = "Hay basura acumulada en la vía pública.",
-                ubicacion = "Parque central"
-            )
-        )
+        mutableStateListOf<Reporte>().apply { addAll(db.obtenerTodos()) }
     }
 
     MaterialTheme(
@@ -113,7 +100,8 @@ fun SafeZoneApp() {
 
             "create" -> CreateReportScreen(
                 onSave = { nuevoReporte ->
-                    reportes.add(0, nuevoReporte)
+                    val nuevoId = db.insertar(nuevoReporte)
+                    reportes.add(0, nuevoReporte.copy(id = nuevoId))
                     pantalla = "reports"
                 },
                 onBack = { pantalla = "home" }
@@ -122,12 +110,14 @@ fun SafeZoneApp() {
             "reports" -> ReportsScreen(
                 reportes = reportes,
                 onResolver = { reporte ->
+                    db.marcarResuelto(reporte.id)
                     val i = reportes.indexOfFirst { it.id == reporte.id }
                     if (i >= 0) {
                         reportes[i] = reporte.copy(estado = "Resuelto")
                     }
                 },
                 onEliminar = { reporte ->
+                    db.eliminar(reporte.id)
                     reporte.fotoPath?.let { File(it).delete() }
                     reportes.remove(reporte)
                 },
